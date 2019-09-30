@@ -1,4 +1,4 @@
-* Preparations for the Tutorial
+* [Preparations for the Tutorial]
 
 ----
 
