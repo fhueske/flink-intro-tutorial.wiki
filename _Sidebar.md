@@ -1,11 +1,11 @@
-* [Preparations for the Tutorial]
+* [Preparations for the Tutorial](preparations)
 
 ----
 
 ### Introduction to Apache Flink
 
-* Stateful stream processing with Apache Flink
-* Implementing streaming applications with Flink's DataStream API
+* [Stateful stream processing with Apache Flink](flink-introduction)
+* [Implementing streaming applications with Flink's DataStream API](datastream-api)
 
 ----
 
