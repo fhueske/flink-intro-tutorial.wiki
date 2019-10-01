@@ -1,9 +1,22 @@
 
-## What is this session about?
+## Introduction to Apache Flink
 
-## Starting the Docker Playground
+In this session, you'll learn what Apache Flink is and which use cases it addresses. 
 
-At this point, you should have prepared the tutorial environment. If you haven't done so yet, please do it now by following the [preparation instructions](./preparations).
+We mix a lecture-style presentation with interactive demos that you can run yourself. The demos are done in a Docker-based, sandboxed environment that is easy to start and stop. The demo environment provides a Flink cluster to play around with Flink and its features. It is based on [Flink's operations playground](https://ci.apache.org/projects/flink/flink-docs-stable/getting-started/docker-playgrounds/flink-operations-playground.html).
+
+We'll interrupt the presentation a few times for demos that show different features of Flink. 
+
+----
+**You should have prepared the tutorial environment at this point.**<br>
+If you haven't done this yet, please do it now by following the [preparation instructions](./preparations).
+
+----
+
+The [presentation slides](https://docs.google.com/presentation/d/12-75wXK50LX-QXim2Dt4_b92ikLKFCEwt6PJ1CBiQjY) are available online.
+
+
+## Starting the Demo Environment
 
 Start a command-line and enter the directory of the tutorial (`flink-intro-tutorial`). 
 
@@ -16,13 +29,36 @@ $ docker-compose up -d
 
 Check that Flink is up by checking its WebUI at [localhost:8081](http://localhost:8081).
 
-We keep the playground running and will tap into it during the introduction presentation for a couple of demos.
+### What Does the Environment Do?
 
-## Introduction to Apache Flink
+If you run `docker-compose ps` you should get the following output:
 
-* [Presentation slides](https://docs.google.com/presentation/d/12-75wXK50LX-QXim2Dt4_b92ikLKFCEwt6PJ1CBiQjY)
+```
+$ docker-compose ps
+                    Name                                  Command               State                   Ports                
+-----------------------------------------------------------------------------------------------------------------------------
+operations-playground_clickevent-generator_1   /docker-entrypoint.sh java ...   Up       6123/tcp, 8081/tcp                  
+operations-playground_client_1                 /docker-entrypoint.sh flin ...   Exit 0                                       
+operations-playground_jobmanager_1             /docker-entrypoint.sh jobm ...   Up       6123/tcp, 0.0.0.0:8081->8081/tcp    
+operations-playground_kafka_1                  start-kafka.sh                   Up       0.0.0.0:9094->9094/tcp              
+operations-playground_taskmanager_1            /docker-entrypoint.sh task ...   Up       6123/tcp, 8081/tcp                  
+operations-playground_zookeeper_1              /bin/sh -c /usr/sbin/sshd  ...   Up       2181/tcp, 22/tcp, 2888/tcp, 3888/tcp
+```
 
-### Demo #1 - Data Stream Applications
+It shows that the environ consists of six Docker containers:
+
+Two containers for the Flink cluster:
+* jobmanager_1
+* taskmanager_1
+
+* Two containers for the Flink cluster.
+
+* Explain what the playground does
+* show a figure of the different containers
+
+## Demo #1 - Data Stream Applications
+
+This demo shows what a Flink stream processing application looks like and it runs.
 
 * Open the WebUI ([localhost:8081](http://localhost:8081)) in a browser.
 
@@ -71,10 +107,10 @@ Every 15 seconds, the click counts for all six pages are written to Kafka. The d
 
 The Flink job runs continuously and does not stop to compute page click statistics until it is stopped.
 
-### Demo #2 - Stateful Applications, Checkpoints & Failure Recovery
+## Demo #2 - Stateful Applications, Checkpoints & Failure Recovery
 
-### Demo #3 - Savepoints & Application Maintenance
+## Demo #3 - Savepoints & Application Maintenance
 
 
-### Demo #4 - Event-Time & Processing-Time
+## Demo #4 - Event-Time & Processing-Time
 
