@@ -118,6 +118,8 @@ The Flink job runs continuously and does not stop to compute page click statisti
 
 ## Demo #2 - Stateful Applications, Checkpoints & Failure Recovery
 
+In this demo we're going to explore Flink's checkpointing mechanism and failure recovery features. We start observing how Flink takes checkpoints of a running job and later observe how Flink recovers the job after we triggered a failure.
+
 ### Observing Checkpointing
 
 The "Click Event Count" job is configured to take a checkpoint of its state every second. You can check the progress of Flink's checkpoints in the WebUI. Enter the job details view and click on the "Checkpoints" tab at the top of the page.
@@ -160,14 +162,35 @@ The `chk-17069` folder contains the data of the 17069's checkpoint of the job. W
 
 ### Observing Failure Recovery
 
-* subscribe to Kafka output
-* Introducing a failure - remove the task manager container
-* Job recovers
-* Flink needs resources to restart the job!
-* Start TaskManager
-* Explain that most resource managers do that automatically!
-* See how Flink recovers
-* Explain that Flink did not miss data
+Flink's recovery mechanism ensures that the state of an application is consistent in case of a failure. Moreover, some sinks also support to emit data with exactly-once guarantees. 
+
+Let's see how Flink recovers a job after we introduced a failure. As a first step, let's observe the output for the job first. Open a new terminal, change into the `operations-playground` folder, call the following command and let it run.
+
+```
+$ docker-compose exec kafka kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic output
+```
+
+Next, let's introduce a failure by killing the Flink worker container. Open a terminal, change into the `operations-playground` folder, and call
+
+```
+$ docker-compose kill taskmanager
+```
+
+to kill the worker container.
+
+Open the [WebUI](http://localhost:8081) and check what is happening to the job. It might take a few seconds until the Flink master notices that the worker process is lost. Once that happens, the master will cancel the running job and immediately resubmit it for recovery. However, since there are no more worker processes around that could start executing the tasks of the restarted job, the states remain in the `SCHEDULED` state, which is indicated by the purple colored square. 
+
+In order to successfully restart the job, we need to add a worker process to our cluster. We can do that by running the following command
+
+```
+docker-compose up -d taskmanager
+```
+
+After submitting the command, the new worker process will connect to the master. Once the new resources become available, the master will submit the tasks of the restarted job for execution to the worker. Finally, all tasks of the job switch to the `RUNNING` state and continue processing events. 
+
+**Note** In most production environments, a resource manager like Kubernetes, YARN, or Mesos will take care of automatically restarting failed worker processes. Hence recovery typically does not involve manual intervention and is fully automatic.
+
+Since all states of the application, including Kafka reading offsets and counters were reset to a consistent point, the output of the job remain correct. When you check the output of the Kafka `output` topic, you will see that all counts are exactly `1000` proving that no record got lost and none got counted twice.
 
 ## Demo #3 - Savepoints & Application Maintenance
 
