@@ -27,10 +27,6 @@ $ cd operations-playground
 $ docker-compose up -d
 ```
 
-Check that Flink is up by checking its WebUI at [localhost:8081](http://localhost:8081).
-
-### What Does the Environment Do?
-
 If you run `docker-compose ps` you should get the following output:
 
 ```
@@ -62,6 +58,12 @@ Two containers for the demo environment:
 The following figure visualizes how the containers interact with each other:
 
 %%%%% IMAGE %%%%%
+
+We leave the environment running during the presentation and tap into it for the demos. If you need to stop the containers run
+
+```
+docker-compose down
+```
 
 ## Demo #1 - Data Stream Applications
 
@@ -115,6 +117,57 @@ Every 15 seconds, the click counts for all six pages are written to Kafka. The d
 The Flink job runs continuously and does not stop to compute page click statistics until it is stopped.
 
 ## Demo #2 - Stateful Applications, Checkpoints & Failure Recovery
+
+### Observing Checkpointing
+
+The "Click Event Count" job is configured to take a checkpoint of its state every second. You can check the progress of Flink's checkpoints in the WebUI. Enter the job details view and click on the "Checkpoints" tab at the top of the page.
+
+%%%% SCREENSHOT %%%%
+
+The Checkpoints overview page shows details about the last completed checkpoint. 
+
+%%%%% SCREENSHOT %%%%
+
+The overview also shows the total size of the checkpoint and the size of each operator's checkpointed state. 
+* The source operator checkpoints the current reading of the Kafka partitions that it consumes from. 
+* The timestamps/watermarks operator is stateless and hence does not checkpoint any data. 
+* The ClickEvent Counter operator is a window operator which keeps the current count per window and page as state.
+* The sink operator checkpoints some metadata to ensure the consistency of the output data.
+
+As you see, the checkpointed data is very small. That's because the click events processed by the job are only for six pages and for each page one counter needs to be kept in state.
+
+You can also check the progress of checkpoints in your filesystem. The Flink cluster (and Docker environment) is configured to use the filesystem of your machine as persistent volume and write checkpoints to the `./operations-playground/checkpoints` folder.
+
+The `checkpoints` folder contains for each running job a folder that is named like the ID of the job.
+
+```
+$ ls -lh checkpoints
+total 4,0K
+drwxr-xr-x 5 root root 4,0K Okt  1 16:40 2c86e5e212a0b56470b593416448d125
+```
+
+The subfolder contains the checkpoint data of the job:
+
+```
+$ ls -l checkpoints/2c86e5e212a0b56470b593416448d125
+total 12K
+drwxr-xr-x 2 root root 4,0K Okt  1 16:40 chk-17069
+drwxr-xr-x 2 root root 4,0K Okt  1 10:45 shared
+drwxr-xr-x 2 root root 4,0K Okt  1 10:45 taskowned
+```
+
+The `chk-17069` folder contains the data of the 17069's checkpoint of the job. When you repeatedly list the content of the `checkpoints/<jobid>` folder, you'll see how the name of the checkpoint folder changes and the checkpoint number increases. Since Flink takes a new checkpoint every second, every second a new folder is created. Folders of outdated checkpoints are automatically removed by Flink.
+
+### Observing Failure Recovery
+
+* subscribe to Kafka output
+* Introducing a failure - remove the task manager container
+* Job recovers
+* Flink needs resources to restart the job!
+* Start TaskManager
+* Explain that most resource managers do that automatically!
+* See how Flink recovers
+* Explain that Flink did not miss data
 
 ## Demo #3 - Savepoints & Application Maintenance
 
