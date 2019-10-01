@@ -45,16 +45,23 @@ operations-playground_taskmanager_1            /docker-entrypoint.sh task ...   
 operations-playground_zookeeper_1              /bin/sh -c /usr/sbin/sshd  ...   Up       2181/tcp, 22/tcp, 2888/tcp, 3888/tcp
 ```
 
-It shows that the environ consists of six Docker containers:
+It shows that the environment consists of six Docker containers:
 
 Two containers for the Flink cluster:
-* jobmanager_1
-* taskmanager_1
+* `jobmanager_1` is the master node of the Flink cluster. Every Flink cluster is coordinated by a JobManager.
+* `taskmanager_1` is a worker node of the Flink cluster. A Flink cluster may have one or more TaskManagers to which the JobManager distributes tasks to execute.
 
-* Two containers for the Flink cluster.
+Two containers for a Kafka cluster:
+* `kafka_1` is a Kafka broker.
+* `zookeeper_1` is required by Kafka for distributed coordination.
 
-* Explain what the playground does
-* show a figure of the different containers
+Two containers for the demo environment:
+* `clickevent-generator_1` is a container that runs a data generator, which pushes events to a Kafka topic.
+* `client_1` is a container that submitted a job to the Flink JobManager and terminated afterwards (hence, its state of `Exit 0`). The job is reading the generated from the Kafka topic, performing a computation, and writing the result to a second Kafka topic. We'll discuss the job in more detail later.
+
+The following figure visualizes how the containers interact with each other:
+
+%%%%% IMAGE %%%%%
 
 ## Demo #1 - Data Stream Applications
 
