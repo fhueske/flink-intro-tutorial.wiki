@@ -192,8 +192,46 @@ After submitting the command, the new worker process will connect to the master.
 
 Since all states of the application, including Kafka reading offsets and counters were reset to a consistent point, the output of the job remain correct. When you check the output of the Kafka `output` topic, you will see that all counts are exactly `1000` proving that no record got lost and none got counted twice.
 
+
 ## Demo #3 - Savepoints & Application Maintenance
 
+In addition to periodic checkpoints, you can also manually take a savepoint from a running application. Both, checkpoints and savepoints, are consistent snapshots of the state of an application. However, checkpoints are exclusively used for fault-tolerance and savepoints can be used for various operational tasks, including starting a bugfixed version of an application, migrating an application to a different cluster, or scaling an application up or down. Let's see in this demo how that works.
+
+### Taking a Savepoint
+
+A savepoint can be triggered via Flink's REST API or CLI client. Here we use the CLI client, which is located inside the Flink Docker container and can be invoked via the `docker-compose` command. 
+
+The following command takes a savepoint from the job that is identified by the `<job-id>` and immediately stops it. You can find the `<job-id>` in the WebUI.
+
+```
+$ docker-compose run --no-deps client flink stop <job-id>
+Suspending job "<job-id>" with a savepoint.
+Savepoint completed. Path: <savepoint-path>
+```
+
+Flink is configured to store savepoints to the container-local path `/tmp/savepoints` which is mounted to the `./operations-playground/savepoints` folder of your machine. The data of the savepoint should be located in this folder.
+
+### Starting a Job from a Savepoint
+
+We took a savepoint and stopped the job. You could use this savepoint to do a bunch of interesting things. However to keep things simple, we just restart the job with a different parallelism.
+
+The CLI command to start the job is a bit lengthy.
+
+```
+docker-compose run --no-deps client flink run -p 4 -s <savepoint-path> \
+  -d /opt/ClickCountJob.jar \
+  --bootstrap.servers kafka:9092 --checkpointing --event-time
+```
+
+The command contains the new parallelism (`4`), the path to the savepoint (`/tmp/savepoints/...`), the path to the job's JAR file (which is located in the client container), and job-specific parameters.
+
+When you check the WebUI you should find the new job. However, its tasks won't be not running yet. The reason is that due to the higher job parallelism, the Flink cluster does not have enough resources to execute all tasks of the job. We can fix that by simply starting a second worker container.
+
+```
+docker-compose scale taskmanager=2
+```
+
+Once the new TaskManager process registered itself at the JobManager, the tasks of the job get assigned to the workers and the job starts processing. You can check again the results of the job by subscribing to the `output` Kafka topic.
 
 ## Demo #4 - Event-Time & Processing-Time
 
