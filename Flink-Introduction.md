@@ -235,7 +235,7 @@ Once the new TaskManager process registered itself at the JobManager, the tasks 
 
 ## Demo #4 - Event-Time & Processing-Time
 
-The job that we've played with so far was working with event-time semantics. This means, the 15-second click counts were computed based on the timestamps of the click events. If you check the input of the job, you'll see that the timestamps of the click events are dated back to January 1st, 1970 (begin of epoch time). 
+The job that we've used so far is operating with event-time semantics. Let's figure out what this actually means. First, we take a closer look at the `input` Kafka topic from which the job ingests its input.
 
 ```
 $ docker-compose exec kafka kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic input
@@ -250,29 +250,60 @@ $ docker-compose exec kafka kafka-console-consumer.sh --bootstrap-server localho
 {"timestamp":"01-01-1970 01:10:53:175","page":"/jobs"}
 ```
 
-Now let's see what happens if we run the same job with processing-time semantics instead of event-time semantics. 
+The `timestamp` field of the the events shows that the clicks apparently happened on January 1st, 1970. Moreover, the `timestamp` values are increasing per page. 
 
-First, we start observing the output of the currently running event-time job to be able to compare it against the output of the processing-time job.
+Our job ingests the click events from Kafka, partitions them by `page`, groups them into consecutive, non-overlapping 15-second windows based on their `timestamp` field, counts the click events per window, and writes the result back to a Kafka topic.
+
+Let's check the events in the `output` Kafka topic.
+
+```
+$ docker-compose exec kafka kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic output
+{"windowStart":"01-01-1970 01:17:15:000","windowEnd":"01-01-1970 01:17:30:000","page":"/shop","count":1000}
+{"windowStart":"01-01-1970 01:17:15:000","windowEnd":"01-01-1970 01:17:30:000","page":"/index","count":1000}
+{"windowStart":"01-01-1970 01:17:15:000","windowEnd":"01-01-1970 01:17:30:000","page":"/news","count":1000}
+{"windowStart":"01-01-1970 01:17:15:000","windowEnd":"01-01-1970 01:17:30:000","page":"/about","count":1000}
+{"windowStart":"01-01-1970 01:17:15:000","windowEnd":"01-01-1970 01:17:30:000","page":"/help","count":1000}
+{"windowStart":"01-01-1970 01:17:15:000","windowEnd":"01-01-1970 01:17:30:000","page":"/jobs","count":1000}
+{"windowStart":"01-01-1970 01:17:30:000","windowEnd":"01-01-1970 01:17:45:000","page":"/index","count":1000}
+```
+
+The result events include timestamps for the start and end of the windows. Since, the click events were grouped into windows based on their `timestamp`, the timestamps of the window boundaries also date back to January 1st, 1970. Another observation is that the count is always exactly 1000 (as guaranteed by the data generator).
+
+Now let's see what happens if we run the same job with processing-time semantics instead of event-time semantics. First, we cancel the running event-time job via the WebUI. The "Cancel Job" button is on the top right of the job overview page
+
+Next, we start observing the `output` Kafka topic.
 
 ```
 $ docker-compose exec kafka kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic output
 ```
 
-Let's wait for some output to arrive before cancelling the running job via the WebUI. The "Cancel Job" button is on the top right of the job overview page.
-
-Finally, we start a new job with processing-time semantics, by passing different arguments to the program (note, switching from event-time to processing-time is a specific feature of the demo job, not a general Flink feature).
+Finally, we start our demo job with different arguments to enable processing-time semantics.
 
 ```
 $ docker-compose run --no-deps client flink run -p 2 -d /opt/ClickCountJob.jar --bootstrap.servers kafka:9092 --checkpointing
 ```
 
-If you look closely, you'll find that we dropped the `--event-time` argument from the job parameters which configured the job with event-time semantics.
+If you look closely, you'll find that we dropped the `--event-time` argument from the job parameters which configured the job with event-time semantics. Note that, the `--event-time` parameter is a specific feature of the demo job, not a general feature of Flink jobs.
 
+Now, let's check the output of the job that is produced into the `output` Kafka topic that we observe.
 
+```
+{"windowStart":"04-10-2019 03:51:30:000","windowEnd":"04-10-2019 03:51:45:000","page":"/help","count":3834}
+{"windowStart":"04-10-2019 03:51:30:000","windowEnd":"04-10-2019 03:51:45:000","page":"/news","count":3834}
+{"windowStart":"04-10-2019 03:51:30:000","windowEnd":"04-10-2019 03:51:45:000","page":"/jobs","count":3834}
+{"windowStart":"04-10-2019 03:51:30:000","windowEnd":"04-10-2019 03:51:45:000","page":"/index","count":3835}
+{"windowStart":"04-10-2019 03:51:30:000","windowEnd":"04-10-2019 03:51:45:000","page":"/shop","count":3835}
+{"windowStart":"04-10-2019 03:51:30:000","windowEnd":"04-10-2019 03:51:45:000","page":"/about","count":3834}
+{"windowStart":"04-10-2019 03:51:45:000","windowEnd":"04-10-2019 03:52:00:000","page":"/index","count":1149}
+{"windowStart":"04-10-2019 03:51:45:000","windowEnd":"04-10-2019 03:52:00:000","page":"/about","count":1149}
+{"windowStart":"04-10-2019 03:51:45:000","windowEnd":"04-10-2019 03:52:00:000","page":"/shop","count":1149}
+{"windowStart":"04-10-2019 03:51:45:000","windowEnd":"04-10-2019 03:52:00:000","page":"/jobs","count":1149}
+{"windowStart":"04-10-2019 03:51:45:000","windowEnd":"04-10-2019 03:52:00:000","page":"/news","count":1149}
+```
 
-* When comparing the output of the jobs, you can notice a few things:
-  * Window counts are not exactly 1000 anymore
-  * The timestamps of the windows reflect the current time (of your machine) and not the time in the data
-  * The count of the first window might be very different than 1000. This has two reasons: 1) the 15 second windows are aligned to the full hour. The job quickly ingests all events that got buffered in Kafka while the job was down.
+When comparing this to the output of the same job that was started with event-time semantics we notice two things:
 
-If you had taken a savepoint of the first job and submitted the processing-time job twice from the same point, you would have received different results. This little demo showed that processing-time jobs are non-deterministic and not suited to process historic data.
+* The start and end timestamps are not aligned with the `timestamp` field of the input data anymore. That's because processing-time windows are aligned with the clock of the local machine.
+* The counts are no longer exactly 1000 but can be very different. A processing-time window assigns events based on the machine time when the event is received and not based on the timestamp that's part of the data. In the example above, the significantly higher counts of the first window results are caused by events that were buffered in Kafka while no job was consuming them (the generator was still pushing events into Kafka). When the new job was started, the buffered events were quickly ingested and flushed into the first window.
+
+This little demo shows the differences between event-time and processing-time semantics. While event-time jobs are data-driven and deterministic, processing-time jobs depends on external factors such as backpressure, machine load, etc. Moreover, processing-time cannot be used to process stored or buffered data but only "live" data (if at all). If you had taken a savepoint of the first job and submitted the processing-time job twice from the same point, you would have received different results. An event-time job would produce both times the same result.
