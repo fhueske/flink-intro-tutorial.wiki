@@ -27,6 +27,8 @@ $ cd operations-playground
 $ docker-compose up -d
 ```
 
+**Note:** If you are using Windows, you need to share the Windows drive (for example `C:`) that you are starting the playground from with Docker. This is done in the "Shared Drives" tab of the Docker settings. Docker will mount the Flink configuration into the Flink containers and use the Windows file system to store checkpoint and savepoint data. 
+
 If you run `docker-compose ps` you should get the following output:
 
 ```
@@ -59,7 +61,11 @@ The following figure visualizes how the containers interact with each other:
 
 %%%%% IMAGE %%%%%
 
-We leave the environment running during the presentation and tap into it for the demos. If you need to stop the containers run
+When the Docker container are started, you can access Flink's WebUI at [http://localhost:8081](http://localhost:8081).
+
+*We leave the environment running during the presentation and tap into it for the demos.*
+
+If you want to stop the containers execute the following command
 
 ```
 docker-compose down
