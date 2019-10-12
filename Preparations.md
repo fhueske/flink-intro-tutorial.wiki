@@ -15,7 +15,11 @@ The following software is required:
 * A Java IDE (IntelliJ, Eclipse, Netbeans, ...)
 * [Docker](https://www.docker.com/products/docker-desktop) (incl. Docker Compose)
 
+### Docker Configuration
+
 We recommend to run Docker with at least 3-4 GB memory and 2-3 CPU cores.
+
+**Windows Users:** You need to share the Windows drive (for example `C:`) that you are starting the playground from with Docker. This is done in the "Shared Drives" tab of the Docker settings. Docker will mount the Flink configuration into the Flink containers and use the Windows file system to store checkpoint and savepoint data. 
 
 ### Downloading the Docker Images and Maven Artifacts
 
@@ -50,44 +54,7 @@ mvn clean package
 cd ..
 ```
 
-## Starting and Stopping a Docker Playground
-
-The tutorial is based on two Docker-compose playgrounds, i.e., sand-boxed environments that consist of Docker containers running services like Flink and Kafka. The environments can be easily started and stopped.
-
-* The Operations Playground is located in `./operations-playground`
-* The SQL Playground is located in `./sql-playground`
-
-### Starting a Docker Playground
-
-To start a playground change into the respective folder and run
-
-```bash
-docker-compose up -d
-```
-
-**Note:** If you are using Windows, you need to share the Windows drive (for example `C:`) that you are starting the playground from with Docker. This is done in the "Shared Drives" tab of the Docker settings. Docker will mount the Flink configuration into the Flink containers and use the Windows file system to store checkpoint and savepoint data. 
-
-You can check if the playground was successfully started by running
-
-```
-docker-compose ps
-```
-
-All containers should in the `Up` state, except for the `client` container of the operations playground which should be in `Exit 0` state.
-
-When the Docker container are started, you can access Flink's WebUI at [http://localhost:8081](http://localhost:8081).
-
-### Stopping a Docker Playground
-
-To stop a playground run the following command from the same folder.
-
-* Linux, macOS, & Windows
-
-```bash
-docker-compose down
-```
-
-## Questions or Problems with the Setup?
+## Questions About or Problems With the Setup?
 
 If you have any questions, please open a [issue](https://github.com/fhueske/flink-intro-tutorial/issues) or write me an email to *fhueske [at] apache.org*.
 
