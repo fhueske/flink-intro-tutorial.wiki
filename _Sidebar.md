@@ -11,5 +11,5 @@
 
 ### Introduction to Flink SQL
 
-* Getting started with Flink SQL
-* Writing advanced SQL queries
+* [Getting started with Flink SQL](sql-introduction)
+* [Writing advanced SQL queries](advanced-sql)
