@@ -21,14 +21,6 @@ In this session, we work with a DataStream job that aims to detect fraudulent cr
 
 The FraudDetectionJob class defines the data flow of the fraud detection job. 
 
-The job starts with a data source that provides credit card transaction events. Usually, a data source would ingest the events from some kind of external system, such as Apache Kafka, Kinesis, or Apache Pulsar. Our demo job uses a data generator to simplify the setup.
-
-The `DataStream<Transaction>` that is emitted by the data source is partitioned on the account id of the transaction with a `keyBy()` transformation. This is done in order to be able to process the transaction per account, i.e., all transactions of an account will be processed by the same parallel instance of a subsequent function. This function is defined by the `process()` method and implement in the `FraudDetector` class. The `FraudDetector` function transforms the `DataStream<Transaction>` into a `DataStream<Alert>` that contains all alerts that are generated for the stream of transaction events.
-
-The `DataStream<Alert>` is finally emitted via the `AlertStdOutSink`, which simply prints the alerts to the standard out. Usually, the alerts would be emitted to an external system such as Apache Kafka, Kinesis, or Apache Pulsar.
-
-Finally, the execution of the job is triggered by with the `execute()` call.
-
 ```java
 public class FraudDetectionJob {
 
@@ -53,11 +45,17 @@ public class FraudDetectionJob {
 }
 ```
 
+The job starts with a data source that provides credit card transaction events. Usually, a data source would ingest the events from some kind of external system, such as Apache Kafka, Kinesis, or Apache Pulsar. Our demo job uses a data generator to simplify the setup.
+
+The `DataStream<Transaction>` that is emitted by the data source is partitioned on the account id of the transaction with a `keyBy()` transformation. This is done to ensure that all transactions of the same account are processed by the same parallel instance of the subsequent function. This function is defined by the `process()` method and provided by the `FraudDetector` class. The `FraudDetector` function transforms the `DataStream<Transaction>` into a `DataStream<Alert>` that contains all alerts that are generated for the stream of transaction events.
+
+The `DataStream<Alert>` is finally emitted via the `AlertStdOutSink`, which simply prints the alerts to the standard out. Usually, the alerts would be emitted to an external system such as Apache Kafka, Kinesis, or Apache Pulsar.
+
+Finally, the execution of the job is triggered by with the `execute()` call.
+
 ### FraudDetector
 
-The `FraudDetector` class implements the actual business logic to generate alerts from transaction events. The function extends a `KeyedProcessFunction` and must be applied on a `KeyedStream` which is created with the `keyBy()` transformation. For each transaction event, the `processElement()` method of the function is called. All transactions with the same key are processed by the same instance of the `FraudDetector` class.
-
-The logic of the `FraudDetector` function is very simple. It just generates one alert for each incoming transaction. In the course of this session, we will improve the logic of the function to provide more meaningful business logic.
+The `FraudDetector` class implements the actual business logic to generate alerts from transaction events. 
 
 ```java
 public class FraudDetector extends KeyedProcessFunction<Long, Transaction, Alert> {
@@ -82,11 +80,16 @@ public class FraudDetector extends KeyedProcessFunction<Long, Transaction, Alert
 }
 ```
 
+The function extends `KeyedProcessFunction` and must be applied on a `KeyedStream` which is created with the `keyBy()` transformation. For each transaction event, the `processElement()` method of the function is called. All transactions with the same key are processed by the same instance of the `FraudDetector` class.
+
+The logic of the `FraudDetector` function is very simple. It generates one alert for each incoming transaction. In the course of this session, we will improve the logic of the function and implement more meaningful business logic.
+
+
 ## Adding State
 
 ### Goal
 
-Improve the `FraudDetector` function to emit an `Alert` for every transaction of more than $500 that follows a transaction of less than $1. No other transaction should have happened between the large and the small transaction.
+*Improve the `FraudDetector` function to emit an `Alert` for every transaction of more than $500 that follows a transaction of less than $1. No other transaction should have happened between the large and the small transaction.*
 
 ### Approach
 
@@ -128,7 +131,7 @@ To implement the requested logic, we need a simple boolean flag (`ValueState<Boo
 
 ### Goal
 
-Improve the `FraudDetector` function to emit an `Alert` for every transaction of more than $500 that follows a transaction of less than $1 that happened at most one minute earlier. No other transaction should have happened between the large and small transaction.
+*Improve the `FraudDetector` function to emit an `Alert` for every transaction of more than $500 that follows a transaction of less than $1 that happened at most one minute earlier. No other transaction should have happened between the large and small transaction.*
 
 ### Approach
 
