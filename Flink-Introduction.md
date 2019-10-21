@@ -73,15 +73,15 @@ docker-compose down
 
 ## Demo #1 - Data Stream Applications
 
-This demo shows what a Flink stream processing application looks like and it runs.
+This demo shows what a Flink stream processing application looks like and how it processes streaming data.
 
 * Open the WebUI ([localhost:8081](http://localhost:8081)) in a browser.
 
-* Click on the "Click Event Count" job in the "Running Job List". You will see a visualization of a the "Click Event Count" job. The table at the bottom shows basic statistics about the individual operators of the job.
+* Click on the "Click Event Count" job in the "Running Jobs" List. You will see a visualization of the "Click Event Count" job. The table at the bottom shows basic statistics about the individual operators of the job.
 
 <img src="./img/click-count-job-overview.png" width="800" alt="Job overview UI for Click Counts job">
 
-* The job reads JSON-encoded records from a Kafka topic `input`. There is a simple data generator running that pushes data into that Kafka topic. Run the following command to see what is written into the topic.
+* The job reads JSON-encoded records from a Kafka topic named `input`. There is a simple data generator running that pushes data into that Kafka topic. Run the following command to see what is written into the topic.
 
 ```
 $ docker-compose exec kafka kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic input
@@ -96,9 +96,9 @@ $ docker-compose exec kafka kafka-console-consumer.sh --bootstrap-server localho
 {"timestamp":"01-01-1970 01:10:53:175","page":"/jobs"}
 ```
 
-The data represents simple clickstream for a website. The records have two fields, a timestamp of when the click happened and the page that was accessed.
+The data represents a stream of simple click events for a website. Each event has two fields, 1) the timestamp of when the click happened and 2) the page that was accessed.
 
-* The Flink job counts how often each page is accessed every 15 seconds. It consists of the following four operators that are chained after each other:
+* The Flink job counts every 15 seconds how often each page was accessed. It consists of the following four operators that are subsequently applied after each other:
 
   * *"ClickEvent Source"* reads the JSON records from the `input` Kafka topic, parses them, and emits them as Java `ClickEvent` POJOs.
   * *"Timestamps/Watermarks"* receives the `ClickEvent` POJOs, assigns event-time timestamps to the records, and generates watermarks (we will discuss this later). The records (with assigned timestamps) and watermarks are forwarded to the next operator.
@@ -118,9 +118,9 @@ $ docker-compose exec kafka kafka-console-consumer.sh --bootstrap-server localho
 {"windowStart":"01-01-1970 01:17:30:000","windowEnd":"01-01-1970 01:17:45:000","page":"/index","count":1000}
 ```
 
-Every 15 seconds, the click counts for all six pages are written to Kafka. The data generator produces data such that there are always 1000 records per page and 15 seconds.
+Every 15 seconds, the sink operator writes the click counts of all six pages to the Kafka topic. The data generator produces click events in such a way that the 15-second-counts for each page are always equal to 1000.
 
-The Flink job runs continuously and does not stop to compute page click statistics until it is stopped.
+The Flink job runs continuously and does not stop to compute page click statistics until it is manually canceled or stopped.
 
 ## Demo #2 - Stateful Applications, Checkpoints & Failure Recovery
 
@@ -128,21 +128,21 @@ In this demo we're going to explore Flink's checkpointing mechanism and failure 
 
 ### Observing Checkpointing
 
-The "Click Event Count" job is configured to take a checkpoint of its state every second. You can check the progress of Flink's checkpoints in the WebUI. Enter the job details view and click on the "Checkpoints" tab at the top of the page. The Checkpoints overview page shows details about the last completed checkpoint. 
+The "Click Event Count" job is configured to take every second a checkpoint of its state. You can check the progress of these checkpoints in the WebUI. Access the job details view and click on the "Checkpoints" tab at the top of the page. The Checkpoints overview page shows details about the last completed checkpoint. 
 
 <img src="./img/click-count-checkpoint-details.png" width="800" alt="Checkpoint detail UI view for Click Counts job">
 
 This includes the total size of the checkpoint and the size of each operator's checkpointed state. 
 
-Each operator checkpoints the following data:
+The operators checkpoint the following data:
 * The source operator checkpoints the current reading of the Kafka partitions that it consumes from. 
 * The timestamps/watermarks operator is stateless and hence does not checkpoint any data. 
 * The ClickEvent Counter operator is a window operator which keeps the current count per window and page as state.
 * The sink operator checkpoints some metadata to ensure the consistency of the output data.
 
-As you see, the checkpointed data is very small. That's because the click events processed by the job are only for six pages and for each page one counter needs to be kept in state.
+As you see, the checkpointed data is very small. That's because the data generator only emits click events for six pages and for each page only one counter needs to be kept in state.
 
-You can also check the progress of checkpoints in your filesystem. The Flink cluster (and Docker environment) is configured to use the filesystem of your machine as persistent volume and write checkpoints to the `./operations-playground/checkpoints` folder.
+You can also check the progress of the checkpoints in your filesystem. The Flink cluster (and Docker environment) is configured to use the filesystem of your host system as persistent volume and write checkpoints to the `./operations-playground/checkpoints` folder.
 
 The `checkpoints` folder contains for each running job a folder that is named like the ID of the job.
 
@@ -166,9 +166,9 @@ The `chk-17069` folder contains the data of the 17069's checkpoint of the job. W
 
 ### Observing Failure Recovery
 
-Flink's recovery mechanism ensures that the state of an application is consistent in case of a failure. Moreover, some sinks also support to emit data with exactly-once guarantees. 
+Flink's recovery mechanism ensures that the state of an application is consistent in case of a failure.
 
-Let's see how Flink recovers a job after we introduced a failure. As a first step, let's observe the output for the job first. Open a new terminal, change into the `operations-playground` folder, call the following command and let it run.
+Let's see how Flink recovers a job after we introduced a failure. As a first step, let's observe the output os the job first. Open a new terminal, change into the `operations-playground` folder, call the following command and let it run.
 
 ```
 $ docker-compose exec kafka kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic output
@@ -194,7 +194,7 @@ After submitting the command, the new worker process will connect to the master.
 
 **Note** In most production environments, a resource manager like Kubernetes, YARN, or Mesos will take care of automatically restarting failed worker processes. Hence recovery typically does not involve manual intervention and is fully automatic.
 
-Since all states of the application, including Kafka reading offsets and counters were reset to a consistent point, the output of the job remain correct. When you check the output of the Kafka `output` topic, you will see that all counts are exactly `1000` proving that no record got lost and none got counted twice.
+Since all states of the application, including Kafka reading offsets and counters were reset to a consistent point, the output of the job remains correct. When you check the output of the Kafka `output` topic, you will see that all counts are exactly `1000` proving that no record got lost and none got counted twice.
 
 
 ## Demo #3 - Savepoints & Application Maintenance
@@ -227,7 +227,7 @@ docker-compose run --no-deps client flink run -p 4 -s <savepoint-path> \
   --bootstrap.servers kafka:9092 --checkpointing --event-time
 ```
 
-The command contains the new parallelism (`4`), the path to the savepoint (`/tmp/savepoints/...`), the path to the job's JAR file (which is located in the client container), and job-specific parameters.
+The command contains the new parallelism (`4`), the path to the savepoint (`/tmp/savepoints/...`), the path to the job's JAR file (which is located in the client container), and some job-specific parameters.
 
 When you check the WebUI you should find the new job. However, its tasks won't be not running yet. The reason is that due to the higher job parallelism, the Flink cluster does not have enough resources to execute all tasks of the job. We can fix that by simply starting a second worker container.
 
