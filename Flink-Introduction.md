@@ -20,7 +20,7 @@ The [presentation slides](https://docs.google.com/presentation/d/12-75wXK50LX-QX
 
 Start a command-line and enter the directory of the tutorial (`flink-intro-tutorial`). 
 
-Change into the operations playground folder and start the Docker playground.
+Change into the operations playground folder (`operations-playground`) and start the Docker playground.
 
 ```
 $ cd operations-playground
