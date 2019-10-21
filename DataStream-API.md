@@ -93,7 +93,7 @@ The logic of the `FraudDetector` function is very simple. It generates one alert
 
 ### Approach
 
-In order to implement the logic, the `FraudDetector` function needs to "remember" across function calls whether the last transaction of an account was a small transaction (less than $1) or not. Hence, the function requires state.
+In order to implement the logic, the `FraudDetector` function needs to "remember" whether the last transaction of an account was a small transaction (less than $1) or not. Hence, the function requires state.
 
 Flink provides keyed state to store and access state per key. Keyed state is also checkpointed and restored in case of a failure. For our use case, we can use Flink's `ValueState`. `ValueState<X>` is a simple wrapper and stores a single value of an arbitrary data type `X`. It provides the following methods:
 
