@@ -29,7 +29,7 @@ The `DataStream<Alert>` is finally emitted via the `AlertStdOutSink`, which simp
 
 Finally, the execution of the job is triggered by with the `execute()` call.
 
-```
+```java
 public class FraudDetectionJob {
 
   public static void main(String[] args) throws Exception {
@@ -59,7 +59,7 @@ The `FraudDetector` class implements the actual business logic to generate alert
 
 The logic of the `FraudDetector` function is very simple. It just generates one alert for each incoming transaction. In the course of this session, we will improve the logic of the function to provide more meaningful business logic.
 
-```
+```java
 public class FraudDetector extends KeyedProcessFunction<Long, Transaction, Alert> {
 
   private static final long serialVersionUID = 1L;
@@ -101,7 +101,7 @@ Flink provides keyed state to store and access state per key. Keyed state is als
 
 Before you can use keyed state, you need to register it with Flink's environment. This is done with a state descriptor via the `RuntimeContext`:
 
-```
+```java
 public class MyFunc extends KeyedProcessFunction<Long, X, Y> {
 
   private ValueState<X> lastVal;
@@ -132,3 +132,31 @@ Improve the `FraudDetector` function to emit an `Alert` for every transaction of
 
 ### Approach
 
+In order to implement the requested logic, we need to a way to access information about time. A ProcessFunction provides a `TimerService` via its context objects. Using the `TimerService` you can
+
+* retrieve the current event-time and processing-time
+* set a timer for some future event-time or processing-time
+* delete a timer before it triggers
+
+When a timer triggers, it invokes the `onTimer()` callback method. To implement the logic that is executed when a timer fires, you need to override this method.
+
+The following code snippet shows how to use timers.
+
+```java
+public class MyFunc extends KeyedProcessFunction<Long, X, Y> {
+
+  @Override
+  public void processElement(X val, Context ctx, Collector<Y> out) { 
+    long curTime = context.timerService().currentProcessingTime();
+    long inTenMins = curTime + (10 * 60 * 1000);
+    context.timerService().registerProcessingTimeTimer(inTenMins);
+  }
+
+  @Override
+  public void onTimer(long timestamp, OnTimerContext ctx, Collector<Y> out) { 
+    // do something 10 mins after timer was set
+  }
+}
+```
+
+*Note:* In order to be able to delete a timer, you need to remember the time for which the timer was registered. This should also be done via keyed state.
