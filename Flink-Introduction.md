@@ -59,7 +59,7 @@ Two containers for the demo environment:
 
 The following figure visualizes how the containers interact with each other:
 
-%%%%% IMAGE %%%%%
+<img src="./img/ops-playground-containers.png" width="800" alt="Containers of the demo playground">
 
 When the Docker container are started, you can access Flink's WebUI at [http://localhost:8081](http://localhost:8081).
 
@@ -79,7 +79,7 @@ This demo shows what a Flink stream processing application looks like and it run
 
 * Click on the "Click Event Count" job in the "Running Job List". You will see a visualization of a the "Click Event Count" job. The table at the bottom shows basic statistics about the individual operators of the job.
 
-%%%%% SCREENSHOT %%%%%%%
+<img src="./img/click-count-job-overview.png" width="800" alt="Job overview UI for Click Counts job">
 
 * The job reads JSON-encoded records from a Kafka topic `input`. There is a simple data generator running that pushes data into that Kafka topic. Run the following command to see what is written into the topic.
 
@@ -128,15 +128,13 @@ In this demo we're going to explore Flink's checkpointing mechanism and failure 
 
 ### Observing Checkpointing
 
-The "Click Event Count" job is configured to take a checkpoint of its state every second. You can check the progress of Flink's checkpoints in the WebUI. Enter the job details view and click on the "Checkpoints" tab at the top of the page.
+The "Click Event Count" job is configured to take a checkpoint of its state every second. You can check the progress of Flink's checkpoints in the WebUI. Enter the job details view and click on the "Checkpoints" tab at the top of the page. The Checkpoints overview page shows details about the last completed checkpoint. 
 
-%%%% SCREENSHOT %%%%
+<img src="./img/click-count-checkpoint-details.png" width="800" alt="Checkpoint detail UI view for Click Counts job">
 
-The Checkpoints overview page shows details about the last completed checkpoint. 
+This includes the total size of the checkpoint and the size of each operator's checkpointed state. 
 
-%%%%% SCREENSHOT %%%%
-
-The overview also shows the total size of the checkpoint and the size of each operator's checkpointed state. 
+Each operator checkpoints the following data:
 * The source operator checkpoints the current reading of the Kafka partitions that it consumes from. 
 * The timestamps/watermarks operator is stateless and hence does not checkpoint any data. 
 * The ClickEvent Counter operator is a window operator which keeps the current count per window and page as state.
