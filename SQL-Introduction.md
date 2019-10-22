@@ -13,11 +13,12 @@ If you haven't done this yet, please do it now by following the [preparation ins
 
 Start a command-line and enter the directory of the tutorial (`flink-intro-tutorial`). 
 
-Change into the SQL playground folder (`sql-playground`) and start the Docker playground.
+Change into the SQL playground folder (`sql-playground`), start the Docker playground, and enter the SQL client.
 
 ```
 $ cd operations-playground
 $ docker-compose up -d
+$ docker-compose exec sql-client ./sql-client.sh
 ```
 
 ## Slides and Exercise
